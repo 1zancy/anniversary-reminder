@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}页面未找到 · 拾光纪念日{% endblock %}
+
+{% block content %}
+<section class="empty-state error-page">
+  <span class="error-code">404</span>
+  <span class="empty-icon" aria-hidden="true">🕯️</span>
+  <h1>这个日子似乎没有被记下来</h1>
+  <p>页面不存在，或者内容已经被删除。不如回到首页，看看今天有什么值得记住的事。</p>
+  <div class="empty-actions">
+    <a class="btn btn-primary" href="{{ url_for('index') }}">回到首页</a>
+    <a class="btn btn-ghost" href="{{ url_for('events_page') }}">浏览纪念日</a>
+  </div>
+</section>
+{% endblock %}

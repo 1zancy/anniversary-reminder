@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}站内消息 · 拾光纪念日{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="section-kicker">MESSAGES</p>
+    <h1>站内消息</h1>
+    <p class="muted">消息在打开页面时按当前日期动态生成，只保存已读状态，不存消息正文。</p>
+  </div>
+  {% if message_unread %}
+    <form method="post" action="{{ url_for('messages_read_all') }}">
+      <input type="hidden" name="next" value="{{ url_for('messages_page') }}">
+      <button class="btn btn-soft" type="submit">全部标为已读</button>
+    </form>
+  {% endif %}
+</div>
+
+{% if messages %}
+  <div class="message-summary">
+    <span>{{ messages|length }} 条消息</span>
+    <span class="{% if message_unread %}unread-text{% endif %}">{{ message_unread }} 条未读</span>
+  </div>
+
+  <div class="message-list">
+    {% for message in messages %}
+      <article class="card message-item {% if not message.read %}is-unread{% endif %}">
+        <div class="message-icon message-type-{{ message.type }}" aria-hidden="true">
+          {% if message.type == 'today' %}♥{% elif message.type == 'upcoming' %}✦{% elif message.type == 'overbudget' %}¥{% else %}⏳{% endif %}
+        </div>
+        <div class="message-content">
+          <div class="message-top">
+            <span class="message-type-label">{{ message.type_label }}</span>
+            <span class="message-date">{{ message.date_label }}</span>
+            {% if not message.read %}<span class="unread-dot" aria-label="未读"></span>{% else %}<span class="read-label">已读</span>{% endif %}
+          </div>
+          <h2><a href="{{ url_for('event_detail', event_id=message.event_id) }}">{{ message.title }}</a></h2>
+          <p>{{ message.body }}</p>
+        </div>
+        <div class="message-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('event_detail', event_id=message.event_id) }}">查看纪念日</a>
+          {% if not message.read %}
+            <form method="post" action="{{ url_for('message_read_one') }}">
+              <input type="hidden" name="event_id" value="{{ message.event_id }}">
+              <input type="hidden" name="message_key" value="{{ message.key }}">
+              <input type="hidden" name="next" value="{{ url_for('messages_page') }}">
+              <button class="text-link" type="submit">标为已读</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <span class="empty-icon" aria-hidden="true">🕊️</span>
+    <h3>暂时没有消息</h3>
+    <p>当纪念日临近、任务到期或心愿单超出预算时，提醒会出现在这里。</p>
+    <div class="empty-actions">
+      <a class="btn btn-primary" href="{{ url_for('index') }}">回到首页</a>
+      <a class="btn btn-ghost" href="{{ url_for('events_page') }}">看看纪念日</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

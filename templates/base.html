@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdf7f0">
+  <title>{% block title %}拾光纪念日{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="回到首页">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-text">
+          <strong>拾光纪念日</strong>
+          <small>把重要的日子放在心上</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}is-active{% endif %}">首页</a>
+        <a href="{{ url_for('events_page') }}" class="{% if request.endpoint and request.endpoint.startswith('event') %}is-active{% endif %}">纪念日</a>
+        <a href="{{ url_for('calendar_view') }}" class="{% if request.endpoint == 'calendar_view' %}is-active{% endif %}">日历</a>
+        <a href="{{ url_for('gift_library') }}" class="{% if request.endpoint and request.endpoint.startswith('gift') %}is-active{% endif %}">礼物库</a>
+      </nav>
+
+      <div class="notify-wrap">
+        <button
+          type="button"
+          class="bell-btn"
+          id="message-toggle"
+          aria-label="站内消息{% if unread_count %}，{{ unread_count }} 条未读{% endif %}"
+          aria-expanded="false"
+          aria-controls="message-panel"
+        >
+          <span class="bell-icon" aria-hidden="true">🔔</span>
+          {% if unread_count %}
+            <span class="bell-badge">{{ unread_count if unread_count < 100 else '99+' }}</span>
+          {% endif %}
+        </button>
+
+        <section class="notify-panel" id="message-panel" hidden aria-label="站内消息面板">
+          <div class="notify-head">
+            <div>
+              <strong>站内提醒</strong>
+              <p>根据日期实时计算</p>
+            </div>
+            {% if unread_count %}
+              <form method="post" action="{{ url_for('messages_read_all') }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="btn btn-text btn-sm" type="submit">全部已读</button>
+              </form>
+            {% endif %}
+          </div>
+
+          {% if nav_messages %}
+            <div class="notify-list">
+              {% for message in nav_messages %}
+                <a class="notify-item {% if not message.read %}is-unread{% endif %}" href="{{ url_for('event_detail', event_id=message.event_id) }}">
+                  <span class="notify-type">{{ message.type_label }}</span>
+                  <span class="notify-title">{{ message.title }}</span>
+                  <span class="notify-body">{{ message.body }}</span>
+                  <span class="notify-date">{{ message.date_label }}</span>
+                </a>
+              {% endfor %}
+            </div>
+            <a class="notify-all-link" href="{{ url_for('messages_page') }}">查看全部消息</a>
+          {% else %}
+            <div class="notify-empty">
+              <span aria-hidden="true">☁</span>
+              <p>今天没有新的提醒，安心享受当下。</p>
+            </div>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    {% set notice = request.args.get('notice') %}
+    {% set error = request.args.get('error') %}
+    {% if notice %}
+      <div class="alert alert-success" role="status">{{ notice }}</div>
+    {% endif %}
+    {% if error %}
+      <div class="alert alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>拾光纪念日 · 本地单用户版</p>
+      <p>所有日期按公历计算，数据保存在本机 SQLite 数据库中。</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}首页 · 拾光纪念日{% endblock %}
+
+{% block content %}
+{% if notify_enabled %}
+  <div
+    id="notify-data"
+    data-enabled="1"
+    data-today="{{ today.isoformat() }}"
+    data-title="{{ notify_title }}"
+    data-body="{{ notify_body }}"
+    hidden
+  ></div>
+{% endif %}
+
+<section class="hero {% if today_events %}hero-today{% endif %}">
+  <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+  <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+
+  {% if today_events %}
+    <p class="eyebrow">✦ 就是今天</p>
+    <h1 class="hero-title">今天，值得被记住</h1>
+    <div class="today-banner-list">
+      {% for view in today_events %}
+        <a class="today-banner-item" href="{{ url_for('event_detail', event_id=view.event.id) }}">
+          <span class="today-flame" aria-hidden="true">♥</span>
+          <span class="today-banner-copy">
+            <span class="chip chip-type">{{ view.type_label }}</span>
+            <strong>{{ view.event.name }}</strong>
+            <small>{{ view.date_text }} · {{ view.weekday_text }}{% if view.meaning %} · {{ view.meaning }}{% endif %}</small>
+          </span>
+          <span class="today-arrow" aria-hidden="true">→</span>
+        </a>
+      {% endfor %}
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('event_detail', event_id=today_events[0].event.id) }}">查看今天</a>
+      <a class="btn btn-ghost" href="{{ url_for('event_recommend', event_id=today_events[0].event.id) }}">看看礼物灵感</a>
+    </div>
+  {% elif next_event %}
+    <div class="hero-copy">
+      <p class="eyebrow">下一个纪念日</p>
+      <h1 class="hero-title">{{ next_event.event.name }}</h1>
+      <p class="hero-date">
+        {{ next_event.date_text }} · {{ next_event.weekday_text }}
+        <span class="chip chip-{{ next_event.event.importance }}">{{ next_event.importance_label }}重要度</span>
+      </p>
+      {% if next_event.meaning %}
+        <p class="hero-meaning">{{ next_event.meaning }}</p>
+      {% endif %}
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('event_detail', event_id=next_event.event.id) }}">查看准备时间线</a>
+        <a class="btn btn-ghost" href="{{ url_for('event_recommend', event_id=next_event.event.id) }}">推荐一份礼物</a>
+      </div>
+    </div>
+    <div class="countdown" aria-label="距离{{ next_event.event.name }}还有{{ next_event.days_left }}天">
+      <span class="countdown-number">{{ next_event.days_left }}</span>
+      <span class="countdown-unit">天</span>
+      <span class="countdown-caption">慢慢准备，也刚刚好</span>
+    </div>
+  {% else %}
+    <div class="hero-copy">
+      <p class="eyebrow">从今天开始记录</p>
+      <h1 class="hero-title">为重要的日子，留一个位置</h1>
+      <p class="hero-desc">添加第一个纪念日，拾光会帮你计算倒计时、准备节奏和礼物灵感。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('event_new') }}">添加纪念日</a>
+        <a class="btn btn-ghost" href="{{ url_for('events_page') }}">浏览节日模板</a>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker">TODAY</p>
+      <h2>今天要做的事</h2>
+    </div>
+    <span class="section-note">到期和已逾期但未完成的任务</span>
+  </div>
+
+  {% if today_tasks %}
+    <div class="card task-card">
+      <ul class="task-list">
+        {% for item in today_tasks %}
+          <li class="task-row">
+            <form method="post" action="{{ url_for('toggle_task', event_id=item.view.event.id, task_key=item.node.task_key) }}" class="task-check-form">
+              <input type="hidden" name="next" value="{{ url_for('index') }}">
+              <button type="submit" class="task-check" aria-label="完成：{{ item.node.title }}" title="点击标记完成">
+                <span aria-hidden="true"></span>
+              </button>
+            </form>
+            <div class="task-copy">
+              <strong>{{ item.node.title }}</strong>
+              <a href="{{ url_for('event_detail', event_id=item.view.event.id) }}">{{ item.view.event.name }}</a>
+            </div>
+            <span class="due-tag {% if item.node.due_in < 0 %}is-overdue{% elif item.node.due_in == 0 %}is-today{% endif %}">
+              {{ item.node.due_text }}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    <div class="empty-state compact">
+      <span class="empty-icon" aria-hidden="true">☕</span>
+      <div>
+        <h3>今天没有到期任务</h3>
+        <p>泡一杯热茶，享受安心的一天。</p>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker">PREPARING</p>
+      <h2>正在准备的纪念日</h2>
+    </div>
+    <a class="text-link" href="{{ url_for('events_page') }}">全部纪念日 →</a>
+  </div>
+
+  {% if preparing %}
+    <div class="prep-grid">
+      {% for view in preparing %}
+        <article class="card prep-card">
+          <div class="prep-top">
+            <span class="chip chip-type">{{ view.type_label }}</span>
+            <span class="days-pill {% if view.days_left == 0 %}is-today{% endif %}">
+              {% if view.days_left == 0 %}就是今天{% else %}还有 {{ view.days_left }} 天{% endif %}
+            </span>
+          </div>
+          <h3><a href="{{ url_for('event_detail', event_id=view.event.id) }}">{{ view.event.name }}</a></h3>
+          <p class="muted small">{{ view.date_text }} · {{ view.weekday_text }}</p>
+          <div class="progress-meta">
+            <span>准备进度</span>
+            <strong>{{ view.done_count }}/{{ view.total_tasks }}</strong>
+          </div>
+          <div class="progress" aria-label="准备进度 {{ view.progress }}%">
+            <span style="width: {{ view.progress }}%"></span>
+          </div>
+          <a class="btn btn-soft btn-sm" href="{{ url_for('event_detail', event_id=view.event.id) }}">
+            {% if view.progress == 100 %}回顾时间线{% else %}继续准备{% endif %}
+          </a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state compact">
+      <span class="empty-icon" aria-hidden="true">🌱</span>
+      <div>
+        <h3>暂时没有进入准备期的纪念日</h3>
+        <p>临近准备期时，这里会自动出现时间线。</p>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('event_new') }}">添加纪念日</a>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker">SOON</p>
+      <h2>7 天内即将到来</h2>
+    </div>
+  </div>
+
+  {% if soon_events %}
+    <div class="event-grid compact-grid">
+      {% for view in soon_events %}
+        <a class="card event-card event-card-link" href="{{ url_for('event_detail', event_id=view.event.id) }}">
+          <div class="event-card-head">
+            <span class="chip chip-type">{{ view.type_label }}</span>
+            <span class="days-pill">{{ view.days_left }} 天后</span>
+          </div>
+          <h3>{{ view.event.name }}</h3>
+          <p class="muted small">{{ view.date_text }} · {{ view.weekday_text }}</p>
+          {% if view.meaning %}<p class="event-meaning">{{ view.meaning }}</p>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state compact">
+      <span class="empty-icon" aria-hidden="true">🗓️</span>
+      <div>
+        <h3>7 天内没有即将到来的纪念日</h3>
+        <p>下一个值得期待的日子还在路上。</p>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section section-last">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker">ALL MOMENTS</p>
+      <h2>全部纪念日</h2>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('events_page') }}">管理与搜索</a>
+  </div>
+
+  {% if all_views %}
+    <div class="event-grid">
+      {% for view in all_views %}
+        <article class="card event-card">
+          <div class="event-card-head">
+            <span class="chip chip-type">{{ view.type_label }}</span>
+            <span class="chip chip-{{ view.event.importance }}">{{ view.importance_label }}</span>
+          </div>
+          <h3><a href="{{ url_for('event_detail', event_id=view.event.id) }}">{{ view.event.name }}</a></h3>
+          <p class="muted small">{{ view.date_text }} · {{ view.weekday_text }}</p>
+          <div class="event-card-foot">
+            <span class="days-pill {% if view.days_left == 0 %}is-today{% elif view.days_left < 0 %}is-past{% endif %}">
+              {{ view.countdown_text }}
+            </span>
+            <a class="text-link" href="{{ url_for('event_detail', event_id=view.event.id) }}">详情 →</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    <div class="center-cta">
+      <a class="btn btn-primary" href="{{ url_for('event_new') }}">＋ 添加新的纪念日</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon" aria-hidden="true">📮</span>
+      <h3>还没有纪念日</h3>
+      <p>把生日、节日或只属于你们的特别日子放进这里。</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" href="{{ url_for('event_new') }}">添加第一个纪念日</a>
+        <a class="btn btn-ghost" href="{{ url_for('events_page') }}#holiday-templates">从公历节日开始</a>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

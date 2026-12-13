@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}礼物库 · 拾光纪念日{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="section-kicker">GIFT LIBRARY</p>
+    <h1>礼物库</h1>
+    <p class="muted">共 {{ gifts|length }} 件礼物。补充关系、兴趣和价格，推荐会更懂你的心意。</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('events_page') }}">去纪念日</a>
+</div>
+
+<div class="gift-layout">
+  <aside class="card form-card gift-form-card">
+    <div class="panel-head">
+      <div>
+        <p class="section-kicker">NEW GIFT</p>
+        <h2>新增礼物</h2>
+      </div>
+    </div>
+
+    {% if gift_errors %}
+      <div class="alert alert-error" role="alert">
+        <ul class="alert-list">
+          {% for message in gift_errors.values() %}<li>{{ message }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('gift_library') }}">
+      <div class="field">
+        <label for="gift-name">礼物名称 <span class="required">*</span></label>
+        <input id="gift-name" type="text" name="name" value="{{ values.name }}" maxlength="80" required placeholder="例如：温柔香薰礼盒">
+      </div>
+      <div class="field">
+        <label for="gift-category">类别 <span class="required">*</span></label>
+        <select id="gift-category" name="category" required>
+          {% for category in gift_categories %}
+            <option value="{{ category }}" {% if values.category == category %}selected{% endif %}>{{ category }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="gift-description">描述 <span class="required">*</span></label>
+        <textarea id="gift-description" name="description" rows="3" maxlength="500" required placeholder="为什么值得送？">{{ values.description }}</textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="gift-price-min">价格下限 <span class="required">*</span></label>
+          <input id="gift-price-min" type="number" name="price_min" value="{{ values.price_min }}" min="0" step="1" required placeholder="0">
+        </div>
+        <div class="field">
+          <label for="gift-price-max">价格上限 <span class="required">*</span></label>
+          <input id="gift-price-max" type="number" name="price_max" value="{{ values.price_max }}" min="0" step="1" required placeholder="200">
+        </div>
+      </div>
+      <div class="field">
+        <label for="gift-relations">适合关系</label>
+        <input id="gift-relations" type="text" name="relations" value="{{ values.relations }}" maxlength="100" placeholder="例如：父母,朋友">
+        <p class="help">多个关系用逗号分隔。</p>
+      </div>
+      <div class="field">
+        <label for="gift-interests">适合兴趣</label>
+        <input id="gift-interests" type="text" name="interests" value="{{ values.interests }}" maxlength="100" placeholder="例如：阅读,生活">
+        <p class="help">多个兴趣用逗号分隔，支持中文逗号。</p>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">加入礼物库</button>
+    </form>
+  </aside>
+
+  <div class="gift-list-area">
+    {% if gifts %}
+      <div class="gift-grid">
+        {% for gift in gifts %}
+          <article class="card gift-card">
+            <div class="gift-card-top">
+              <span class="chip chip-soft">{{ gift.category }}</span>
+              <span class="price-line">{{ gift.price_min|money }} – {{ gift.price_max|money }}</span>
+            </div>
+            <h2>{{ gift.name }}</h2>
+            <p class="gift-desc">{{ gift.description }}</p>
+            <div class="gift-tags">
+              {% if gift.relations %}
+                {% for relation in gift.relations.split(',') %}<span class="tag">👥 {{ relation }}</span>{% endfor %}
+              {% endif %}
+              {% if gift.interests %}
+                {% for interest in gift.interests.split(',') %}<span class="tag">{{ interest }}</span>{% endfor %}
+              {% endif %}
+            </div>
+
+            <div class="gift-card-actions">
+              {% if event_views %}
+                <form class="wishlist-add-form" method="post" action="{{ url_for('add_event_gift') }}">
+                  <input type="hidden" name="gift_id" value="{{ gift.id }}">
+                  <input type="hidden" name="next" value="{{ url_for('gift_library') }}">
+                  <label class="sr-only" for="event-for-gift-{{ gift.id }}">加入哪个纪念日</label>
+                  <select id="event-for-gift-{{ gift.id }}" name="event_id" required>
+                    <option value="">选择纪念日…</option>
+                    {% for view in event_views %}
+                      <option value="{{ view.event.id }}">{{ view.event.name }}（{{ view.occurrence.month }}月{{ view.occurrence.day }}日）</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-soft btn-sm" type="submit">加入心愿单</button>
+                </form>
+              {% else %}
+                <p class="muted small">添加纪念日后，就可以把礼物加入心愿单。</p>
+              {% endif %}
+              <form method="post" action="{{ url_for('gift_delete', gift_id=gift.id) }}" data-confirm="确定从礼物库删除「{{ gift.name }}」吗？相关心愿单记录也会一并删除。">
+                <button class="link-danger small" type="submit">删除</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">🎀</span>
+        <h3>礼物库还没有礼物</h3>
+        <p>在左侧填写第一件礼物，之后推荐引擎就会开始工作。</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

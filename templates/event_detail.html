@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}{{ event.name }} · 拾光纪念日{% endblock %}
+
+{% block content %}
+<div class="page-head detail-page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('events_page') }}">← 返回纪念日列表</a>
+    <div class="title-with-chips">
+      <h1>{{ event.name }}</h1>
+      <span class="chip chip-type">{{ view.type_label }}</span>
+      <span class="chip chip-{{ event.importance }}">{{ view.importance_label }}重要度</span>
+      {% if event.repeat_yearly %}<span class="chip chip-soft">每年重复</span>{% else %}<span class="chip chip-soft">一次性</span>{% endif %}
+    </div>
+    <p class="muted">{{ view.date_text }} · {{ view.weekday_text }}{% if view.meaning %} · {{ view.meaning }}{% endif %}</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-primary" href="{{ url_for('event_recommend', event_id=event.id) }}">礼物推荐</a>
+    <a class="btn btn-ghost" href="{{ url_for('event_edit', event_id=event.id) }}">编辑</a>
+    <form method="post" action="{{ url_for('event_delete', event_id=event.id) }}" data-confirm="确定删除「{{ event.name }}」吗？相关时间线、心愿单和消息已读记录也会一并删除。">
+      <button class="btn btn-danger-ghost" type="submit">删除</button>
+    </form>
+  </div>
+</div>
+
+<section class="detail-hero card">
+  <div class="detail-countdown">
+    <span class="detail-countdown-label">{% if view.days_left < 0 %}这个日子已经过去{% else %}距离下一次{% endif %}</span>
+    {% if view.days_left == 0 %}
+      <strong class="detail-countdown-today">就是今天</strong>
+    {% elif view.days_left > 0 %}
+      <strong class="detail-countdown-number">{{ view.days_left }}</strong>
+      <span class="detail-countdown-unit">天</span>
+    {% else %}
+      <strong class="detail-countdown-number">{{ -view.days_left }}</strong>
+      <span class="detail-countdown-unit">天前</span>
+    {% endif %}
+    <span class="detail-countdown-date">{{ view.date_text }}</span>
+  </div>
+
+  <dl class="detail-facts">
+    <div>
+      <dt>关联对象</dt>
+      <dd>{{ event.relation or '未填写' }}</dd>
+    </div>
+    <div>
+      <dt>兴趣标签</dt>
+      <dd>
+        {% if event.interests %}
+          {% for tag in event.interests.split(',') %}<span class="tag">{{ tag }}</span>{% endfor %}
+        {% else %}
+          未填写
+        {% endif %}
+      </dd>
+    </div>
+    <div>
+      <dt>礼物预算</dt>
+      <dd>{{ event.budget_min|money }} – {{ event.budget_max|money }}</dd>
+    </div>
+    <div>
+      <dt>准备期</dt>
+      <dd>{{ view.prep_days }} 天</dd>
+    </div>
+  </dl>
+
+  {% if event.note %}
+    <div class="detail-note">
+      <span class="detail-note-label">备注</span>
+      <p>{{ event.note }}</p>
+    </div>
+  {% endif %}
+</section>
+
+<div class="detail-grid">
+  <section class="card panel timeline-panel">
+    <div class="panel-head">
+      <div>
+        <p class="section-kicker">TIMELINE</p>
+        <h2>准备时间线</h2>
+      </div>
+      <span class="progress-count">{{ view.done_count }}/{{ view.total_tasks }}</span>
+    </div>
+
+    <div class="progress progress-lg"><span style="width: {{ view.progress }}%"></span></div>
+    <p class="muted small timeline-hint">点击圆圈即可标记完成或取消完成。低重要度会缩短准备期。</p>
+
+    {% if view.timeline %}
+      <ol class="timeline">
+        {% for node in view.timeline %}
+          <li class="timeline-item {% if node.done %}is-done{% endif %}">
+            <div class="timeline-marker">
+              <form method="post" action="{{ url_for('toggle_task', event_id=event.id, task_key=node.task_key) }}" class="task-check-form">
+                <input type="hidden" name="next" value="{{ url_for('event_detail', event_id=event.id) }}">
+                <button class="task-check {% if node.done %}is-done{% endif %}" type="submit" title="{% if node.done %}取消完成{% else %}标记完成{% endif %}" aria-label="{% if node.done %}取消完成{% else %}标记完成{% endif %}：{{ node.title }}">
+                  <span aria-hidden="true">{% if node.done %}✓{% endif %}</span>
+                </button>
+              </form>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title-row">
+                <strong>{{ node.title }}</strong>
+                <span class="offset-tag">T-{{ node.offset }}</span>
+              </div>
+              <span class="due-text {% if not node.done and node.due_in < 0 %}is-overdue{% elif not node.done and node.due_in == 0 %}is-today{% endif %}">
+                {% if node.done %}已完成{% else %}{{ node.due_text }}{% endif %}
+              </span>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <div class="empty-state compact">
+        <span class="empty-icon" aria-hidden="true">🌿</span>
+        <div><h3>暂无准备节点</h3><p>可以检查一下纪念日类型和重要度设置。</p></div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card panel wishlist-panel" id="wishlist">
+    <div class="panel-head">
+      <div>
+        <p class="section-kicker">WISHLIST</p>
+        <h2>礼物心愿单</h2>
+      </div>
+      <a class="text-link" href="{{ url_for('event_recommend', event_id=event.id) }}">去推荐 →</a>
+    </div>
+
+    {% if wishlist %}
+      <div class="wishlist-total">
+        <div>
+          <span>礼物总价区间</span>
+          <strong>{{ total_min|money }} – {{ total_max|money }}</strong>
+        </div>
+        <div>
+          <span>纪念日预算</span>
+          <strong>{{ event.budget_min|money }} – {{ event.budget_max|money }}</strong>
+        </div>
+      </div>
+
+      {% if budget_level == 'over' %}
+        <div class="budget-alert is-over">已超出预算上限，建议调整礼物清单。</div>
+      {% elif budget_level == 'warn' %}
+        <div class="budget-alert is-warn">价格区间上限高于预算，可能需要取舍。</div>
+      {% else %}
+        <div class="budget-alert is-ok">当前礼物总价在预算范围内。</div>
+      {% endif %}
+
+      <ul class="wishlist-list">
+        {% for item in wishlist %}
+          <li class="wishlist-item">
+            <div class="wishlist-main">
+              <div class="wishlist-title-row">
+                <strong>{{ item.name }}</strong>
+                <span class="status-badge status-{{ item.status }}">{{ gift_status_labels.get(item.status, item.status) }}</span>
+              </div>
+              <p class="muted small">{{ item.category }} · {{ item.price_min|money }} – {{ item.price_max|money }}</p>
+              <p class="wishlist-desc">{{ item.description }}</p>
+              <p class="updated-text">更新于 {{ item.updated_at }}</p>
+            </div>
+            <div class="wishlist-actions">
+              {% if item.status == 'wishlist' %}
+                <form method="post" action="{{ url_for('update_event_gift_status', event_gift_id=item.event_gift_id) }}">
+                  <input type="hidden" name="status" value="purchased">
+                  <input type="hidden" name="next" value="{{ url_for('event_detail', event_id=event.id) }}#wishlist">
+                  <button class="btn btn-soft btn-sm" type="submit">标记已购买</button>
+                </form>
+                <form method="post" action="{{ url_for('update_event_gift_status', event_gift_id=item.event_gift_id) }}">
+                  <input type="hidden" name="status" value="gifted">
+                  <input type="hidden" name="next" value="{{ url_for('event_detail', event_id=event.id) }}#wishlist">
+                  <button class="btn btn-ghost btn-sm" type="submit">标记已赠送</button>
+                </form>
+              {% elif item.status == 'purchased' %}
+                <form method="post" action="{{ url_for('update_event_gift_status', event_gift_id=item.event_gift_id) }}">
+                  <input type="hidden" name="status" value="gifted">
+                  <input type="hidden" name="next" value="{{ url_for('event_detail', event_id=event.id) }}#wishlist">
+                  <button class="btn btn-soft btn-sm" type="submit">标记已赠送</button>
+                </form>
+              {% else %}
+                <span class="gifted-note">这份心意已送达 ♥</span>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="muted tiny">总价按心愿单中全部礼物（含已购买、已赠送）的最低价和最高价累计。</p>
+    {% else %}
+      <div class="empty-state compact">
+        <span class="empty-icon" aria-hidden="true">🎁</span>
+        <div>
+          <h3>心愿单还是空的</h3>
+          <p>从推荐或礼物库挑一份心意，准备过程也会变得具体。</p>
+          <div class="empty-actions">
+            <a class="btn btn-soft btn-sm" href="{{ url_for('event_recommend', event_id=event.id) }}">查看推荐</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('gift_library') }}">逛礼物库</a>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

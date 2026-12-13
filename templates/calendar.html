@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}日历 · 拾光纪念日{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="section-kicker">CALENDAR</p>
+    <h1>纪念日日历</h1>
+    <p class="muted">由 Python 后端生成月历；本月共有 {{ month_event_count }} 个纪念日。</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('event_new') }}">＋ 新增纪念日</a>
+</div>
+
+{% if calendar_error %}
+  <div class="alert alert-warning" role="alert">{{ calendar_error }}</div>
+{% endif %}
+
+<section class="card calendar-card">
+  <div class="calendar-toolbar">
+    {% if prev_allowed %}
+      <a class="calendar-nav" href="{{ url_for('calendar_view', year=prev_date[0], month=prev_date[1]) }}" aria-label="上个月">←</a>
+    {% else %}
+      <span class="calendar-nav is-disabled" aria-hidden="true">←</span>
+    {% endif %}
+    <div class="calendar-title">
+      <h2>{{ month_label }}</h2>
+      {% if not is_current_month %}
+        <a class="text-link small" href="{{ url_for('calendar_view') }}">回到本月</a>
+      {% endif %}
+    </div>
+    {% if next_allowed %}
+      <a class="calendar-nav" href="{{ url_for('calendar_view', year=next_date[0], month=next_date[1]) }}" aria-label="下个月">→</a>
+    {% else %}
+      <span class="calendar-nav is-disabled" aria-hidden="true">→</span>
+    {% endif %}
+  </div>
+
+  <div class="calendar-wrap">
+    <table class="calendar-table" aria-label="{{ month_label }}月历">
+      <thead>
+        <tr>
+          {% for weekday in weekdays %}<th scope="col">{{ weekday }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for week in weeks %}
+          <tr>
+            {% for cell in week %}
+              <td class="{% if cell and cell.is_today %}is-today{% endif %}">
+                {% if cell %}
+                  <div class="calendar-day-top">
+                    <span class="calendar-day-number">{{ cell.day }}</span>
+                    {% if cell.is_today %}<span class="today-label">今天</span>{% endif %}
+                  </div>
+                  <div class="calendar-events">
+                    {% for item in cell.events[:2] %}
+                      <a
+                        class="calendar-event event-type-{{ item.type }}"
+                        href="{{ url_for('event_detail', event_id=item.id) }}"
+                        title="{{ item.name }}"
+                      >{{ item.name }}</a>
+                    {% endfor %}
+                    {% if cell.events|length > 2 %}
+                      <span class="more-events">+{{ cell.events|length - 2 }}</span>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="calendar-legend">
+    <span><i class="legend-dot event-type-birthday"></i>生日</span>
+    <span><i class="legend-dot event-type-festival"></i>节日</span>
+    <span><i class="legend-dot event-type-custom"></i>自定义</span>
+  </div>
+</section>
+
+{% if month_event_count == 0 %}
+  <div class="empty-state compact calendar-empty">
+    <span class="empty-icon" aria-hidden="true">🗓️</span>
+    <div>
+      <h3>这个月还没有纪念日</h3>
+      <p>翻翻其他月份，或者添加一个新的日子。</p>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('event_new') }}">新增纪念日</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

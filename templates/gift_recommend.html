@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}礼物推荐 · {{ event.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('event_detail', event_id=event.id) }}">← 返回纪念日详情</a>
+    <p class="section-kicker">GIFT IDEAS</p>
+    <h1>为「{{ event.name }}」挑一份礼物</h1>
+    <p class="muted">
+      关系：{{ event.relation or '未填写' }} · 预算：{{ event.budget_min|money }}–{{ event.budget_max|money }}
+      · 兴趣：{{ event.interests or '未填写' }}
+    </p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('gift_library') }}">礼物库</a>
+    <a class="btn btn-soft" href="{{ url_for('event_recommend', event_id=event.id) }}">换一批灵感</a>
+  </div>
+</div>
+
+<div class="recommend-note card">
+  <span class="recommend-note-icon" aria-hidden="true">✧</span>
+  <p>
+    按「关系匹配 +40、每命中一个兴趣 +20、价格与预算有交集 +30」评分，
+    再叠加 0～5 分随机扰动。已购买和已赠送的礼物不会再次出现。
+    {% if excluded_count %}本次已排除 {{ excluded_count }} 件已购/已赠礼物。{% endif %}
+  </p>
+</div>
+
+{% if recommendations %}
+  <div class="recommend-grid">
+    {% for rec in recommendations %}
+      <article class="card recommend-card">
+        <div class="recommend-top">
+          <span class="chip chip-soft">{{ rec.category }}</span>
+          <span class="score-badge"><strong>{{ rec.score }}</strong><small>分</small></span>
+        </div>
+        <h2>{{ rec.name }}</h2>
+        <p class="price-line">{{ rec.price_min|money }} – {{ rec.price_max|money }}</p>
+        <p class="recommend-desc">{{ rec.description }}</p>
+
+        <div class="reason-box">
+          <span class="reason-label">推荐理由</span>
+          <p>{{ rec.reason_text }}</p>
+        </div>
+
+        <div class="recommend-meta">
+          {% if rec.relation_matched %}<span class="match-dot is-on">关系匹配</span>{% endif %}
+          {% for interest in rec.matched_interests %}<span class="tag">{{ interest }}</span>{% endfor %}
+          {% if rec.price_matched %}<span class="match-dot is-on">价格合适</span>{% endif %}
+          <span class="match-dot">随机 +{{ rec.random_bonus }}</span>
+        </div>
+
+        <div class="recommend-actions">
+          {% if rec.wish_status %}
+            <span class="inline-status">已在{{ gift_status_labels.get(rec.wish_status, rec.wish_status) }}中</span>
+            <a class="text-link" href="{{ url_for('event_detail', event_id=event.id) }}#wishlist">查看心愿单 →</a>
+          {% else %}
+            <form method="post" action="{{ url_for('add_event_gift') }}">
+              <input type="hidden" name="event_id" value="{{ event.id }}">
+              <input type="hidden" name="gift_id" value="{{ rec.id }}">
+              <input type="hidden" name="next" value="{{ url_for('event_recommend', event_id=event.id) }}">
+              <button class="btn btn-primary btn-sm" type="submit">加入心愿单</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  {% if not has_gifts %}
+    <div class="empty-state">
+      <span class="empty-icon" aria-hidden="true">🛍️</span>
+      <h3>礼物库还是空的</h3>
+      <p>先往礼物库里添加几份礼物，再来看看推荐。</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" href="{{ url_for('gift_library') }}">去添加礼物</a>
+        <a class="btn btn-ghost" href="{{ url_for('event_detail', event_id=event.id) }}">返回详情</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon" aria-hidden="true">🌙</span>
+      <h3>没有可推荐的礼物了</h3>
+      <p>礼物库中的礼物可能都已经购买或赠送过。可以去心愿单回顾，或补充新的礼物。</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" href="{{ url_for('event_detail', event_id=event.id) }}#wishlist">查看心愿单</a>
+        <a class="btn btn-ghost" href="{{ url_for('gift_library') }}">补充礼物库</a>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

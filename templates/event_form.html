@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ form_title }} · 拾光纪念日{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="section-kicker">EDIT MOMENT</p>
+    <h1>{{ form_title }}</h1>
+    <p class="muted">填写日期、重要度和预算，时间线与礼物推荐会据此自动生成。</p>
+  </div>
+  <a class="btn btn-ghost" href="{% if is_edit %}{{ url_for('event_detail', event_id=request.view_args.event_id) }}{% else %}{{ url_for('events_page') }}{% endif %}">返回</a>
+</div>
+
+<form class="card form-card" method="post" action="{{ form_action }}">
+  {% if errors %}
+    <div class="alert alert-error" role="alert">
+      <strong>请检查以下内容：</strong>
+      <ul class="alert-list">
+        {% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="form-grid">
+    <div class="field field-wide">
+      <label for="name">纪念日名称 <span class="required">*</span></label>
+      <input id="name" type="text" name="name" value="{{ values.name }}" maxlength="80" required placeholder="例如：妈妈的生日、相识三周年">
+      {% if errors.get('name') %}<p class="field-error">{{ errors.get('name') }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="type">类型 <span class="required">*</span></label>
+      <select id="type" name="type" required>
+        {% for value, label in type_labels.items() %}
+          <option value="{{ value }}" {% if values.type == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('type') %}<p class="field-error">{{ errors.get('type') }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="importance">重要度 <span class="required">*</span></label>
+      <select id="importance" name="importance" required>
+        {% for value, label in importance_labels.items() %}
+          <option value="{{ value }}" {% if values.importance == value %}selected{% endif %}>{{ label }}（准备期 {% if value == 'high' %}30{% elif value == 'mid' %}14{% else %}3{% endif %} 天）</option>
+        {% endfor %}
+      </select>
+      <p class="help">重要度越高，准备时间线越长。</p>
+      {% if errors.get('importance') %}<p class="field-error">{{ errors.get('importance') }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="date">日期 <span class="required">*</span></label>
+      <input id="date" type="date" name="date" value="{{ values.date }}" required>
+      <p class="help">重复纪念日只取月、日；闰年 2 月 29 日在平年按 2 月 28 日处理。</p>
+      {% if errors.get('date') %}<p class="field-error">{{ errors.get('date') }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="start_year">开始年份</label>
+      <input id="start_year" type="number" name="start_year" value="{{ values.start_year }}" min="1900" max="{{ today.year }}" step="1" placeholder="可选">
+      <p class="help">仅重复纪念日有效；填写后显示「这是第 N 次」。</p>
+      {% if errors.get('start_year') %}<p class="field-error">{{ errors.get('start_year') }}</p>{% endif %}
+    </div>
+
+    <div class="field field-wide checkbox-field">
+      <label class="checkbox-label" for="repeat_yearly">
+        <input id="repeat_yearly" type="checkbox" name="repeat_yearly" {% if values.repeat_yearly %}checked{% endif %}>
+        <span>每年重复这个纪念日</span>
+      </label>
+      <p class="help">取消勾选后，将保存为一次性的完整日期。</p>
+    </div>
+
+    <div class="field">
+      <label for="relation">关联对象</label>
+      <input id="relation" type="text" name="relation" value="{{ values.relation }}" maxlength="50" list="relation-options" placeholder="例如：父母、恋人、朋友">
+      <datalist id="relation-options">
+        {% for relation in relation_choices %}<option value="{{ relation }}"></option>{% endfor %}
+      </datalist>
+      <p class="help">填写与礼物库一致的关联对象，可提高推荐匹配度。</p>
+    </div>
+
+    <div class="field">
+      <label for="interests">兴趣标签</label>
+      <input id="interests" type="text" name="interests" value="{{ values.interests }}" maxlength="200" placeholder="例如：阅读,美食,运动">
+      <p class="help">多个兴趣请用逗号分隔，支持中文逗号。</p>
+    </div>
+
+    <div class="field">
+      <label for="budget_min">预算下限（元） <span class="required">*</span></label>
+      <input id="budget_min" type="number" name="budget_min" value="{{ values.budget_min }}" min="0" step="1" required placeholder="0">
+      {% if errors.get('budget_min') %}<p class="field-error">{{ errors.get('budget_min') }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="budget_max">预算上限（元） <span class="required">*</span></label>
+      <input id="budget_max" type="number" name="budget_max" value="{{ values.budget_max }}" min="0" step="1" required placeholder="500">
+      {% if errors.get('budget_max') %}<p class="field-error">{{ errors.get('budget_max') }}</p>{% endif %}
+    </div>
+
+    <div class="field field-wide">
+      <label for="note">备注</label>
+      <textarea id="note" name="note" rows="4" maxlength="1000" placeholder="记下一些关于这个日子的细节…">{{ values.note }}</textarea>
+      {% if errors.get('note') %}<p class="field-error">{{ errors.get('note') }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{% if is_edit %}保存修改{% else %}创建纪念日{% endif %}</button>
+    <a class="btn btn-ghost" href="{% if is_edit %}{{ url_for('event_detail', event_id=request.view_args.event_id) }}{% else %}{{ url_for('events_page') }}{% endif %}">取消</a>
+  </div>
+</form>
+{% endblock %}
